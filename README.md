@@ -1,2 +1,56 @@
-# react-dual-chat-interface
-React chat interface with two tabs: one using a useStream hook for real-time streaming and another supporting both batch and streaming modes.
+# React + FastAPI Multi-Agent Chat
+
+## Overview
+Production-oriented chat application with:
+- `client/` React + Vite frontend
+- `server/` FastAPI + LangGraph backend
+- Single chat interface with history sidebar
+- WebSocket-based streaming communication
+- Persistent conversation and message storage
+- Structured server logging
+
+## Repository Structure
+```text
+client/   React frontend UI
+server/   FastAPI + LangGraph backend
+```
+
+## Architecture Summary
+### Frontend
+- Single chat workspace
+- Conversation history sidebar
+- Centralized WebSocket client
+- Zustand state store for chat state
+
+### Backend
+- FastAPI app package under `server/app`
+- LangGraph supervisor-driven multi-agent flow
+- SQLAlchemy persistence layer
+- WebSocket controller for chat streaming
+- Startup-safe idempotent table creation
+- Structured JSON logging
+
+## Quick Start
+### 1. Start the server
+```bash
+cd server
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 2. Start the client
+```bash
+cd client
+npm install
+npm run dev
+```
+
+## Documentation
+- `client/README.md` - frontend architecture and runtime flow
+- `server/README.md` - backend architecture, API surface, and environment settings
+
+## Default Local URLs
+- Frontend: `http://localhost:8080`
+- Backend: `http://localhost:8000`
