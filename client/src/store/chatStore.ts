@@ -31,6 +31,7 @@ interface ChatState {
   loadConversations: (reset?: boolean) => Promise<void>;
   loadMessages: (conversationId: string, reset?: boolean) => Promise<void>;
   beginSend: (conversationId: string | null, text: string) => string;
+  abortStream: () => void;
   applySocketEvent: (event: SocketEvent) => void;
   renameConversation: (conversationId: string, title: string) => Promise<void>;
   removeConversation: (conversationId: string) => Promise<void>;
@@ -195,6 +196,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     return ensuredConversationId;
   },
+  abortStream: () => {
+    set({ isStreaming: false });
+  },
   applySocketEvent: (event) => {
     set((state) => {
       if (event.type === "chat.chunk") {
@@ -241,6 +245,37 @@ export const useChatStore = create<ChatState>((set, get) => ({
         return {
           activeConversationId: conversationId,
           conversations: event.conversations ?? state.conversations,
+          isStreaming: false,
+        };
+      }
+
+      if (event.type === "chat.aborted") {
+        const conversationId = event.conversation_id ?? state.activeConversationId;
+        if (!conversationId) {
+          return { isStreaming: false } as Partial<ChatState>;
+        }
+
+        const conversationMessages = [...(state.messagesByConversation[conversationId] ?? [])];
+        const existingIndex = event.message_id
+          ? conversationMessages.findIndex((message) => message.id === event.message_id)
+          : -1;
+
+        if (existingIndex >= 0) {
+          conversationMessages[existingIndex] = {
+            ...conversationMessages[existingIndex],
+            content: event.text ?? conversationMessages[existingIndex].content,
+            updated_at: new Date().toISOString(),
+            metadata: {
+              ...(conversationMessages[existingIndex].metadata ?? {}),
+              streaming: false,
+              aborted: true,
+            },
+          };
+        }
+
+        return {
+          activeConversationId: conversationId,
+          messagesByConversation: { ...state.messagesByConversation, [conversationId]: conversationMessages },
           isStreaming: false,
         };
       }

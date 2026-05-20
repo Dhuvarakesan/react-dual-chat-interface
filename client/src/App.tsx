@@ -8,7 +8,7 @@ const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100 text-slate-950">
+    <div className="flex min-h-screen min-h-dvh bg-slate-100 text-slate-950 lg:h-screen lg:overflow-hidden">
       {/* Sidebar */}
       <div
         className={`fixed inset-y-0 left-0 z-30 w-[280px] transform transition-transform duration-300 ease-in-out md:w-[320px] lg:static lg:translate-x-0 ${
@@ -29,7 +29,7 @@ const App = () => {
       )}
 
       {/* Main content */}
-      <main className="flex flex-1 flex-col overflow-hidden">
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <ChatWorkspace onToggleSidebar={() => setSidebarOpen((current) => !current)} />
       </main>
     </div>

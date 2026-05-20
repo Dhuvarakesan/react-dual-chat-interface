@@ -13,7 +13,7 @@
   body,
   #root {
     height: 100%;
-    overflow: hidden;
+    min-height: 100%;
   }
 
   body {
@@ -21,6 +21,7 @@
     font-family: "Inter", system-ui, sans-serif;
     background: #f1f5f9;
     color: #0f172a;
+    overflow-x: hidden;
   }
 
   button,
@@ -75,5 +76,37 @@
 
   .scrollbar-thumb-slate-700:hover::-webkit-scrollbar-thumb {
     background-color: rgb(71 85 105 / 0.8);
+  }
+}
+
+@layer components {
+  .chat-markdown pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+  }
+
+  .chat-markdown table {
+    border-collapse: collapse;
+  }
+
+  .chat-markdown th,
+  .chat-markdown td {
+    border: 1px solid rgb(226 232 240);
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .chat-markdown thead th {
+    background: rgb(248 250 252);
+    font-weight: 600;
+  }
+
+  .chat-markdown blockquote {
+    border-left: 3px solid rgb(196 181 253);
+    margin: 1rem 0;
+    padding-left: 1rem;
+    color: rgb(71 85 105);
   }
 }

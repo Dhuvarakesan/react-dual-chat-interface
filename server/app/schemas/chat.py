@@ -57,7 +57,7 @@ class ChatRequestDTO(BaseModel):
 
 
 class WebSocketRequestDTO(BaseModel):
-    type: Literal["chat.send", "conversation.load", "ping"]
+    type: Literal["chat.send", "chat.abort", "ping"]
     conversation_id: str | None = None
     content: str | None = None
 
