@@ -10,7 +10,14 @@ from app.core.config import get_settings
 from app.core.database import session_scope
 from app.core.logging import get_logger
 from app.repositories.chat_repository import ChatRepository
-from app.schemas.chat import ConversationDetailDTO, ConversationSummaryDTO, MessageDTO
+from app.schemas.chat import (
+    ConversationDetailDTO,
+    ConversationListDTO,
+    ConversationSummaryDTO,
+    CursorPageDTO,
+    MessageDTO,
+    MessageListDTO,
+)
 
 
 LOGGER = get_logger("app.services.chat")
@@ -31,20 +38,26 @@ class ChatService:
         self.settings = get_settings()
 
     def list_conversations(self) -> list[ConversationSummaryDTO]:
+        return self.list_conversations_page().items
+
+    def list_conversations_page(self, limit: int = 20, cursor: str | None = None) -> ConversationListDTO:
         with session_scope() as session:
             repository = ChatRepository(session)
-            rows = repository.list_conversations()
-            return [
-                ConversationSummaryDTO(
-                    id=conversation.id,
-                    title=conversation.title,
-                    created_at=conversation.created_at,
-                    updated_at=conversation.updated_at,
-                    message_count=message_count,
-                    metadata=conversation.metadata_json,
-                )
-                for conversation, message_count in rows
-            ]
+            rows, next_cursor = repository.list_conversations(limit=limit, cursor=cursor)
+            return ConversationListDTO(
+                items=[
+                    ConversationSummaryDTO(
+                        id=conversation.id,
+                        title=conversation.title,
+                        created_at=conversation.created_at,
+                        updated_at=conversation.updated_at,
+                        message_count=message_count,
+                        metadata=conversation.metadata_json,
+                    )
+                    for conversation, message_count in rows
+                ],
+                page=CursorPageDTO(next_cursor=next_cursor, has_more=next_cursor is not None),
+            )
 
     def get_conversation(self, conversation_id: str) -> ConversationDetailDTO | None:
         with session_scope() as session:
@@ -60,18 +73,62 @@ class ChatService:
                 updated_at=conversation.updated_at,
                 message_count=len(conversation.messages),
                 metadata=conversation.metadata_json,
-                messages=[
-                    MessageDTO(
-                        id=message.id,
-                        role=message.role,
-                        content=message.content,
-                        created_at=message.created_at,
-                        agent_name=message.agent_name,
-                        metadata=message.metadata_json,
-                    )
-                    for message in conversation.messages
-                ],
+                messages=[self._to_message_dto(message) for message in conversation.messages if not message.is_deleted],
             )
+
+    def update_conversation_title(self, conversation_id: str, title: str) -> ConversationSummaryDTO | None:
+        with session_scope() as session:
+            repository = ChatRepository(session)
+            conversation = repository.update_conversation_title(conversation_id=conversation_id, title=title)
+            if conversation is None:
+                return None
+
+            conversation = repository.get_conversation(conversation_id)
+            if conversation is None:
+                return None
+
+            return ConversationSummaryDTO(
+                id=conversation.id,
+                title=conversation.title,
+                created_at=conversation.created_at,
+                updated_at=conversation.updated_at,
+                message_count=len(conversation.messages),
+                metadata=conversation.metadata_json,
+            )
+
+    def delete_conversation(self, conversation_id: str) -> bool:
+        with session_scope() as session:
+            repository = ChatRepository(session)
+            return repository.delete_conversation(conversation_id)
+
+    def list_messages(self, conversation_id: str, limit: int = 50, cursor: str | None = None) -> MessageListDTO | None:
+        with session_scope() as session:
+            repository = ChatRepository(session)
+            conversation = repository.get_conversation(conversation_id)
+            if conversation is None:
+                return None
+
+            messages, next_cursor = repository.list_messages(conversation_id=conversation_id, limit=limit, cursor=cursor)
+            return MessageListDTO(
+                items=[self._to_message_dto(message) for message in messages],
+                page=CursorPageDTO(next_cursor=next_cursor, has_more=next_cursor is not None),
+            )
+
+    def update_message(self, message_id: str, content: str) -> MessageDTO | None:
+        with session_scope() as session:
+            repository = ChatRepository(session)
+            message = repository.update_message(message_id=message_id, content=content)
+            if message is None:
+                return None
+            return self._to_message_dto(message)
+
+    def delete_message(self, message_id: str, soft_delete: bool = True) -> tuple[MessageDTO | None, bool]:
+        with session_scope() as session:
+            repository = ChatRepository(session)
+            message, conversation_deleted = repository.delete_message(message_id=message_id, soft_delete=soft_delete)
+            if message is None:
+                return None, conversation_deleted
+            return self._to_message_dto(message), conversation_deleted
 
     async def create_response(self, conversation_id: str | None, content: str) -> GeneratedResponse:
         title = self._build_title(content)
@@ -255,6 +312,19 @@ class ChatService:
         if role == "system":
             return SystemMessage(content=content)
         return HumanMessage(content=content)
+
+    @staticmethod
+    def _to_message_dto(message) -> MessageDTO:
+        return MessageDTO(
+            id=message.id,
+            role=message.role,
+            content=message.content,
+            created_at=message.created_at,
+            updated_at=message.updated_at,
+            agent_name=message.agent_name,
+            metadata=message.metadata_json,
+            is_deleted=message.is_deleted,
+        )
 
     @staticmethod
     def _build_route_confirmation_prompt(route: str) -> str:

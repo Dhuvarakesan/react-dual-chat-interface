@@ -17,10 +17,6 @@ async def chat_socket(websocket: WebSocket) -> None:
     await websocket.accept()
     LOGGER.info("websocket connected", extra={"client": str(websocket.client)})
 
-    await websocket.send_text(
-        WebSocketEventDTO(type="conversation.list", conversations=chat_service.list_conversations()).model_dump_json()
-    )
-
     try:
         while True:
             raw_message = await websocket.receive_text()
@@ -33,27 +29,6 @@ async def chat_socket(websocket: WebSocket) -> None:
 
             if payload.type == "ping":
                 await websocket.send_text(WebSocketEventDTO(type="pong").model_dump_json())
-                continue
-
-            if payload.type == "conversation.load":
-                if not payload.conversation_id:
-                    await websocket.send_text(
-                        WebSocketEventDTO(type="error", error="conversation_id is required").model_dump_json()
-                    )
-                    continue
-                conversation = chat_service.get_conversation(payload.conversation_id)
-                if conversation is None:
-                    await websocket.send_text(
-                        WebSocketEventDTO(type="error", error="Conversation not found").model_dump_json()
-                    )
-                    continue
-                await websocket.send_text(
-                    WebSocketEventDTO(
-                        type="conversation.detail",
-                        conversation_id=conversation.id,
-                        messages=conversation.messages,
-                    ).model_dump_json()
-                )
                 continue
 
             if payload.type == "chat.send":

@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.dependencies import close_services, initialize_services
 from app.api.routes.conversations import router as conversation_router
 from app.api.routes.health import router as health_router
+from app.api.routes.messages import router as message_router
 from app.api.websocket import router as websocket_router
 from app.core.config import get_settings
 from app.core.database import initialize_database
@@ -49,4 +50,5 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(conversation_router, prefix=settings.api_prefix)
+app.include_router(message_router, prefix=settings.api_prefix)
 app.include_router(websocket_router)

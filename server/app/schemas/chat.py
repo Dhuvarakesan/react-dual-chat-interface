@@ -9,8 +9,10 @@ class MessageDTO(BaseModel):
     role: Literal["user", "assistant", "system"]
     content: str
     created_at: datetime
+    updated_at: datetime | None = None
     agent_name: str | None = None
     metadata: dict = Field(default_factory=dict)
+    is_deleted: bool = False
 
 
 class ConversationSummaryDTO(BaseModel):
@@ -24,6 +26,29 @@ class ConversationSummaryDTO(BaseModel):
 
 class ConversationDetailDTO(ConversationSummaryDTO):
     messages: list[MessageDTO]
+
+
+class CursorPageDTO(BaseModel):
+    next_cursor: str | None = None
+    has_more: bool
+
+
+class ConversationListDTO(BaseModel):
+    items: list[ConversationSummaryDTO]
+    page: CursorPageDTO
+
+
+class MessageListDTO(BaseModel):
+    items: list[MessageDTO]
+    page: CursorPageDTO
+
+
+class MessageUpdateDTO(BaseModel):
+    content: str
+
+
+class ConversationUpdateDTO(BaseModel):
+    title: str
 
 
 class ChatRequestDTO(BaseModel):

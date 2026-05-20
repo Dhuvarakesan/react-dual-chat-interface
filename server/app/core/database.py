@@ -31,6 +31,22 @@ def initialize_database() -> None:
             connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{settings.db_schema}"'))
             connection.execute(text(f'SET search_path TO "{settings.db_schema}"'))
             Base.metadata.create_all(bind=connection)
+            connection.execute(
+                text(
+                    f'''
+                    ALTER TABLE "{settings.db_schema}".messages
+                    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+                    '''
+                )
+            )
+            connection.execute(
+                text(
+                    f'''
+                    ALTER TABLE "{settings.db_schema}".messages
+                    ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+                    '''
+                )
+            )
     except SQLAlchemyError:
         LOGGER.exception("database initialization failed", extra={"database_url": settings.resolved_database_url})
         raise

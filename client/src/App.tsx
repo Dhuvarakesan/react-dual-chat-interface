@@ -8,23 +8,30 @@ const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-950">
+    <div className="flex h-screen overflow-hidden bg-slate-100 text-slate-950">
+      {/* Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-20 w-[320px] transform transition duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-30 w-[280px] transform transition-transform duration-300 ease-in-out md:w-[320px] lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <ChatSidebar />
+        <ChatSidebar onClose={() => setSidebarOpen(false)} />
       </div>
+
+      {/* Overlay for mobile */}
       {sidebarOpen && (
         <button
-          className="fixed inset-0 z-10 bg-slate-950/30 lg:hidden"
+          className="fixed inset-0 z-20 bg-slate-950/50 backdrop-blur-sm transition-opacity lg:hidden"
           onClick={() => setSidebarOpen(false)}
           type="button"
           aria-label="Close sidebar overlay"
         />
       )}
-      <ChatWorkspace onToggleSidebar={() => setSidebarOpen((current) => !current)} />
+
+      {/* Main content */}
+      <main className="flex flex-1 flex-col overflow-hidden">
+        <ChatWorkspace onToggleSidebar={() => setSidebarOpen((current) => !current)} />
+      </main>
     </div>
   );
 };
