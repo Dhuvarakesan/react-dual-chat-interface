@@ -18,6 +18,8 @@ pip install -r requirements.txt
 python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
+The backend requires a WebSocket transport library at runtime. `requirements.txt` includes `websockets`, so reinstall dependencies after pulling backend changes.
+
 ## Folder Structure
 ```text
 app/
@@ -38,12 +40,35 @@ Create `.env` with any required overrides:
 - `LOG_LEVEL`
 - `ALLOWED_ORIGINS`
 - `DATABASE_URL`
+- `DB_USER`
+- `DB_PASSWORD`
+- `DB_NAME`
+- `DB_HOST`
+- `DB_PORT`
+- `DB_SCHEMA`
 - `OPENAI_API_KEY`
 - `AZURE_OPENAI_ENDPOINT`
 - `OPENAI_API_VERSION`
 - `OPENAI_MODEL`
 - `STREAM_CHUNK_SIZE`
 - `STREAM_CHUNK_DELAY_MS`
+
+PostgreSQL is required. You can either provide `DATABASE_URL` or the existing `DB_*` variables. Example using `DB_*` values:
+```env
+DB_USER=your_user
+DB_PASSWORD=your_password
+DB_NAME=your_database
+DB_HOST=your_host
+DB_PORT=5432
+DB_SCHEMA=public
+```
+
+Equivalent explicit connection string:
+```env
+DATABASE_URL=postgresql+psycopg://your_user:your_password@your_host:5432/your_database
+```
+
+On application startup, the server checks the configured database and creates required tables if they do not already exist.
 
 If Azure OpenAI settings are not provided, the server falls back to a mock model so the architecture still runs locally.
 
@@ -90,3 +115,10 @@ Install backend dependencies with:
 ```bash
 pip install -r requirements.txt
 ```
+
+If WebSocket requests log `No supported WebSocket library detected`, your current virtual environment is missing the installed websocket runtime package. Re-run:
+```bash
+pip install -r requirements.txt
+```
+
+For PostgreSQL, ensure your database server is running and that the configured database already exists with valid credentials. Table creation is automatic, database creation is not.

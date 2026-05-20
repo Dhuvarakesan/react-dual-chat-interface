@@ -1,7 +1,7 @@
 from contextlib import contextmanager
-from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from .config import get_settings
@@ -13,20 +13,36 @@ Base = declarative_base()
 
 settings = get_settings()
 
-connect_args = {"check_same_thread": False} if settings.uses_sqlite else {}
-engine = create_engine(settings.database_url, future=True, pool_pre_ping=True, connect_args=connect_args)
+if not settings.uses_postgres:
+    raise ValueError("Only PostgreSQL is supported. Configure DATABASE_URL or DB_* PostgreSQL settings.")
+
+engine = create_engine(settings.resolved_database_url, future=True, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False, class_=Session)
 
 
 def initialize_database() -> None:
-    if settings.uses_sqlite:
-        db_path = settings.database_url.replace("sqlite:///", "", 1)
-        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+    if not settings.uses_postgres:
+        raise ValueError("Only PostgreSQL is supported. Configure DATABASE_URL or DB_* PostgreSQL settings.")
 
     from app.db import models  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
-    LOGGER.info("database initialized", extra={"database_url": settings.database_url})
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{settings.db_schema}"'))
+            connection.execute(text(f'SET search_path TO "{settings.db_schema}"'))
+            Base.metadata.create_all(bind=connection)
+    except SQLAlchemyError:
+        LOGGER.exception("database initialization failed", extra={"database_url": settings.resolved_database_url})
+        raise
+
+    LOGGER.info(
+        "database initialized",
+        extra={
+            "database_url": settings.resolved_database_url,
+            "dialect": "postgres",
+            "schema": settings.db_schema,
+        },
+    )
 
 
 @contextmanager

@@ -17,18 +17,22 @@ export const ChatWorkspace = ({ onToggleSidebar }: ChatWorkspaceProps) => {
   const activeConversationId = useChatStore((state) => state.activeConversationId);
   const beginSend = useChatStore((state) => state.beginSend);
   const error = useChatStore((state) => state.error);
+  const isConnected = useChatStore((state) => state.isConnected);
 
   useEffect(() => {
-    if (!activeConversationId || !socketRef.current) {
+    if (!activeConversationId || !socketRef.current || !isConnected) {
       return;
     }
 
     socketRef.current.send({ type: "conversation.load", conversation_id: activeConversationId });
-  }, [activeConversationId, socketRef]);
+  }, [activeConversationId, isConnected, socketRef]);
 
   const sendMessage = (text: string) => {
     const conversationId = beginSend(activeConversationId, text);
-    socketRef.current?.send({ type: "chat.send", conversation_id: conversationId, content: text });
+    const sent = socketRef.current?.send({ type: "chat.send", conversation_id: conversationId, content: text });
+    if (!sent) {
+      useChatStore.getState().setError("Unable to reach the WebSocket backend at /ws/chat");
+    }
   };
 
   return (

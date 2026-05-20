@@ -25,7 +25,7 @@ server/   FastAPI + LangGraph backend
 ### Backend
 - FastAPI app package under `server/app`
 - LangGraph supervisor-driven multi-agent flow
-- SQLAlchemy persistence layer
+- SQLAlchemy persistence layer with PostgreSQL-first configuration
 - WebSocket controller for chat streaming
 - Startup-safe idempotent table creation
 - Structured JSON logging
@@ -38,6 +38,11 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Create `server/.env` with a PostgreSQL connection string before startup:
+```env
+DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/multi_agent_chat
 ```
 
 ### 2. Start the client

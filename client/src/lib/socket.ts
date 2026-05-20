@@ -15,6 +15,7 @@ const createSocketUrl = () => {
 export class ChatSocketClient {
   private socket: WebSocket | null = null;
   private handlers: ChatSocketHandlers;
+  private pendingMessages: string[] = [];
 
   constructor(handlers: ChatSocketHandlers) {
     this.handlers = handlers;
@@ -28,6 +29,10 @@ export class ChatSocketClient {
     this.socket = new WebSocket(createSocketUrl());
 
     this.socket.onopen = () => {
+      for (const message of this.pendingMessages) {
+        this.socket?.send(message);
+      }
+      this.pendingMessages = [];
       this.handlers.onOpen?.();
     };
 
@@ -50,15 +55,30 @@ export class ChatSocketClient {
   }
 
   send(payload: Record<string, unknown>) {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      throw new Error("Socket is not connected");
+    const serialized = JSON.stringify(payload);
+
+    if (!this.socket || this.socket.readyState === WebSocket.CLOSED) {
+      this.handlers.onError?.("WebSocket is not connected to the backend");
+      return false;
     }
 
-    this.socket.send(JSON.stringify(payload));
+    if (this.socket.readyState === WebSocket.CONNECTING) {
+      this.pendingMessages.push(serialized);
+      return true;
+    }
+
+    if (this.socket.readyState !== WebSocket.OPEN) {
+      this.handlers.onError?.("WebSocket is not ready");
+      return false;
+    }
+
+    this.socket.send(serialized);
+    return true;
   }
 
   disconnect() {
     this.socket?.close();
     this.socket = null;
+    this.pendingMessages = [];
   }
 }

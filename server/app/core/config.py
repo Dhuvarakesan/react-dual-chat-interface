@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 from pydantic import Field
@@ -16,7 +17,13 @@ class Settings(BaseSettings):
     api_prefix: str = "/api"
     allowed_origins: str = Field(default="http://localhost:8080", alias="ALLOWED_ORIGINS")
 
-    database_url: str = Field(default="sqlite:///./chat_app.db", alias="DATABASE_URL")
+    database_url: str | None = Field(default=None, alias="DATABASE_URL")
+    db_user: str | None = Field(default=None, alias="DB_USER")
+    db_password: str | None = Field(default=None, alias="DB_PASSWORD")
+    db_name: str | None = Field(default=None, alias="DB_NAME")
+    db_host: str | None = Field(default=None, alias="DB_HOST")
+    db_port: int = Field(default=5432, alias="DB_PORT")
+    db_schema: str = Field(default="public", alias="DB_SCHEMA")
 
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
     azure_openai_endpoint: str | None = Field(default=None, alias="AZURE_OPENAI_ENDPOINT")
@@ -33,8 +40,32 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
 
     @property
-    def uses_sqlite(self) -> bool:
-        return self.database_url.startswith("sqlite")
+    def resolved_database_url(self) -> str:
+        if self.database_url:
+            return self.database_url
+
+        missing = [
+            name
+            for name, value in {
+                "DB_USER": self.db_user,
+                "DB_PASSWORD": self.db_password,
+                "DB_NAME": self.db_name,
+                "DB_HOST": self.db_host,
+            }.items()
+            if not value
+        ]
+
+        if missing:
+            missing_fields = ", ".join(missing)
+            raise ValueError(f"Missing required PostgreSQL settings: {missing_fields}")
+
+        quoted_user = quote_plus(self.db_user or "")
+        quoted_password = quote_plus(self.db_password or "")
+        return f"postgresql+psycopg://{quoted_user}:{quoted_password}@{self.db_host}:{self.db_port}/{self.db_name}"
+
+    @property
+    def uses_postgres(self) -> bool:
+        return self.resolved_database_url.startswith("postgresql")
 
 
 @lru_cache(maxsize=1)
