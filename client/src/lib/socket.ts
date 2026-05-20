@@ -16,6 +16,8 @@ export class ChatSocketClient {
   private socket: WebSocket | null = null;
   private handlers: ChatSocketHandlers;
   private pendingMessages: string[] = [];
+  private reconnectTimer: number | null = null;
+  private shouldReconnect = true;
 
   constructor(handlers: ChatSocketHandlers) {
     this.handlers = handlers;
@@ -25,6 +27,9 @@ export class ChatSocketClient {
     if (this.socket && this.socket.readyState <= WebSocket.OPEN) {
       return;
     }
+
+    this.clearReconnectTimer();
+    this.shouldReconnect = true;
 
     this.socket = new WebSocket(createSocketUrl());
 
@@ -38,6 +43,12 @@ export class ChatSocketClient {
 
     this.socket.onclose = () => {
       this.handlers.onClose?.();
+      this.socket = null;
+      if (this.shouldReconnect) {
+        this.reconnectTimer = window.setTimeout(() => {
+          this.connect();
+        }, 1000);
+      }
     };
 
     this.socket.onerror = () => {
@@ -77,8 +88,17 @@ export class ChatSocketClient {
   }
 
   disconnect() {
+    this.shouldReconnect = false;
+    this.clearReconnectTimer();
     this.socket?.close();
     this.socket = null;
     this.pendingMessages = [];
+  }
+
+  private clearReconnectTimer() {
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
   }
 }

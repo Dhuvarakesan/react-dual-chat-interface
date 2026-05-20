@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agents.factory import MultiAgentGraph
 from app.core.config import get_settings
@@ -22,6 +22,7 @@ class GeneratedResponse:
     message_id: str
     assistant_text: str
     agent_name: str
+    metadata: dict
 
 
 class ChatService:
@@ -78,21 +79,138 @@ class ChatService:
         with session_scope() as session:
             repository = ChatRepository(session)
             conversation = repository.get_or_create_conversation(conversation_id=conversation_id, title=title)
-            repository.add_message(conversation.id, role="user", content=content, metadata={"source": "websocket"})
+            conversation_metadata = dict(conversation.metadata_json or {})
+            user_message_metadata = {"source": "websocket"}
+            pending_route = conversation_metadata.get("pending_route")
+            confirmation_status = None
+            is_new_question = not pending_route  # Track if this is a fresh question needing classification
+
+            if pending_route:
+                resolved_route = self._resolve_route_confirmation(content, pending_route)
+                if resolved_route is None:
+                    assistant_text = self._build_route_retry_prompt(pending_route)
+                    repository.add_message(
+                        conversation.id,
+                        role="user",
+                        content=content,
+                        metadata={**user_message_metadata, "confirmation_attempt": True},
+                    )
+                    assistant_message = repository.add_message(
+                        conversation.id,
+                        role="assistant",
+                        content=assistant_text,
+                        agent_name="supervisor",
+                        metadata={
+                            "source": "supervisor",
+                            "confirmation_required": True,
+                            "pending_route": pending_route,
+                        },
+                    )
+                    return GeneratedResponse(
+                        conversation_id=conversation.id,
+                        message_id=assistant_message.id,
+                        assistant_text=assistant_text,
+                        agent_name="supervisor",
+                        metadata=assistant_message.metadata_json,
+                    )
+
+                confirmation_status = "confirmed" if resolved_route == pending_route else "corrected"
+                user_message_metadata.update(
+                    {
+                        "confirmation_attempt": True,
+                        "pending_route": pending_route,
+                        "resolved_route": resolved_route,
+                        "confirmation_status": confirmation_status,
+                    }
+                )
+                conversation.metadata_json = {
+                    **conversation_metadata,
+                    "confirmed_route": resolved_route,
+                }
+                conversation.metadata_json.pop("pending_route", None)
+                conversation_metadata = dict(conversation.metadata_json)
+
+            repository.add_message(conversation.id, role="user", content=content, metadata=user_message_metadata)
+            conversation = repository.get_conversation(conversation.id)
+
+        if conversation is None:
+            raise ValueError("Conversation was not found after persisting the user message")
+
+        graph_messages = [self._to_langchain_message(message.role, message.content) for message in conversation.messages]
 
         LOGGER.info("agent execution started", extra={"conversation_id": conversation.id})
-        state = await self.graph.ainvoke([HumanMessage(content=content)])
-        assistant_text = getattr(state.get("messages", [])[-1], "content", "")
+        state_input = {"messages": graph_messages}
+        if confirmation_status:
+            # User confirmed/corrected - pass the resolved route to skip re-classification
+            state_input["route"] = conversation_metadata.get("confirmed_route", pending_route)
+            state_input["confirmation_status"] = confirmation_status
+        else:
+            # New question - ensure fresh classification by clearing any stale state
+            state_input["confirmation_status"] = None
+            state_input["requires_confirmation"] = None
+
+        state = await self.graph.ainvoke(state_input, thread_id=conversation.id)
+        requires_confirmation = state.get("requires_confirmation", False)
         agent_name = state.get("selected_agent", "general")
+
+        if requires_confirmation:
+            pending_route = state.get("route", "general")
+            assistant_text = self._build_route_confirmation_prompt(pending_route)
+            assistant_metadata = {
+                "source": "supervisor",
+                "confirmation_required": True,
+                "pending_route": pending_route,
+            }
+
+            with session_scope() as session:
+                repository = ChatRepository(session)
+                conversation = repository.get_or_create_conversation(conversation_id=conversation.id, title=title)
+                conversation.metadata_json = {
+                    **(conversation.metadata_json or {}),
+                    "pending_route": pending_route,
+                }
+                assistant_message = repository.add_message(
+                    conversation.id,
+                    role="assistant",
+                    content=assistant_text,
+                    agent_name="supervisor",
+                    metadata=assistant_metadata,
+                )
+
+            LOGGER.info(
+                "agent confirmation requested",
+                extra={"conversation_id": conversation.id, "pending_route": pending_route},
+            )
+            return GeneratedResponse(
+                conversation_id=conversation.id,
+                message_id=assistant_message.id,
+                assistant_text=assistant_text,
+                agent_name="supervisor",
+                metadata=assistant_metadata,
+            )
+
+        assistant_text = getattr(state.get("messages", [])[-1], "content", "")
+        assistant_metadata = {"source": "langgraph"}
+
+        if confirmation_status:
+            assistant_metadata["confirmation_status"] = confirmation_status
+            assistant_metadata["resolved_route"] = agent_name
 
         with session_scope() as session:
             repository = ChatRepository(session)
+            conversation = repository.get_or_create_conversation(conversation_id=conversation.id, title=title)
+            # Clear pending/confirmed route after agent completes so next message triggers fresh confirmation
+            conversation.metadata_json = {
+                **(conversation.metadata_json or {}),
+            }
+            conversation.metadata_json.pop("pending_route", None)
+            conversation.metadata_json.pop("confirmed_route", None)
             assistant_message = repository.add_message(
                 conversation.id,
                 role="assistant",
                 content=assistant_text,
                 agent_name=agent_name,
-                metadata={"source": "langgraph"},
+                metadata=assistant_metadata,
             )
 
         LOGGER.info(
@@ -104,6 +222,7 @@ class ChatService:
             message_id=assistant_message.id,
             assistant_text=assistant_text,
             agent_name=agent_name,
+            metadata=assistant_message.metadata_json,
         )
 
     async def stream_response(self, conversation_id: str | None, content: str):
@@ -128,3 +247,43 @@ class ChatService:
         if not trimmed:
             return "New conversation"
         return trimmed[:40] + ("..." if len(trimmed) > 40 else "")
+
+    @staticmethod
+    def _to_langchain_message(role: str, content: str):
+        if role == "assistant":
+            return AIMessage(content=content)
+        if role == "system":
+            return SystemMessage(content=content)
+        return HumanMessage(content=content)
+
+    @staticmethod
+    def _build_route_confirmation_prompt(route: str) -> str:
+        label = "math" if route == "math" else "generic"
+        return (
+            f"I classified your request as {label}. "
+            "Reply 'yes' to continue, or reply with 'math' or 'generic' to change it."
+        )
+
+    @staticmethod
+    def _build_route_retry_prompt(route: str) -> str:
+        label = "math" if route == "math" else "generic"
+        return (
+            f"I still have {label} selected for this request. "
+            "Please reply 'yes' to confirm, or reply with 'math' or 'generic' to change it."
+        )
+
+    @staticmethod
+    def _resolve_route_confirmation(content: str, pending_route: str) -> str | None:
+        normalized = content.strip().lower()
+        compact = " ".join(normalized.split())
+
+        if compact in {"yes", "y", "ok", "okay", "confirm", "confirmed", "proceed", "continue"}:
+            return pending_route
+
+        if "math" in compact:
+            return "math"
+
+        if any(token in compact for token in {"generic", "general"}):
+            return "general"
+
+        return None

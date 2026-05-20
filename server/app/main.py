@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.dependencies import close_services, initialize_services
 from app.api.routes.conversations import router as conversation_router
 from app.api.routes.health import router as health_router
 from app.api.websocket import router as websocket_router
@@ -17,7 +18,14 @@ app = FastAPI(title=settings.app_name)
 @app.on_event("startup")
 def on_startup() -> None:
     initialize_database()
+    initialize_services()
     LOGGER.info("application started", extra={"environment": settings.environment})
+
+
+@app.on_event("shutdown")
+def on_shutdown() -> None:
+    close_services()
+    LOGGER.info("application stopped", extra={"environment": settings.environment})
 
 
 @app.middleware("http")
