@@ -49,17 +49,16 @@ export const ChatComposer = ({ onSend, onAbort }: ChatComposerProps) => {
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="rounded-[28px] border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-200/50 transition focus-within:border-violet-300 focus-within:ring-4 focus-within:ring-violet-500/10 sm:p-3">
-        <div className="flex items-end gap-3">
+      <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-1.5 transition focus-within:border-slate-300 focus-within:bg-white focus-within:shadow-sm sm:gap-3 sm:p-2">
         <textarea
           ref={textareaRef}
-          className="max-h-[200px] min-h-[44px] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-slate-800 placeholder-slate-400 outline-none sm:min-h-[52px] sm:px-3"
+          className="max-h-[160px] min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-slate-800 placeholder-slate-400 outline-none sm:min-h-[44px]"
           onChange={(event) => {
             setInput(event.target.value);
             handleInput();
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
+          placeholder="Message AI Assistant..."
           value={input}
           rows={1}
         />
@@ -68,40 +67,35 @@ export const ChatComposer = ({ onSend, onAbort }: ChatComposerProps) => {
             <TooltipTrigger asChild>
               {isStreaming ? (
                 <button
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white transition hover:bg-rose-500 sm:h-11 sm:w-11"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white transition hover:bg-rose-500 sm:h-10 sm:w-10"
                   onClick={onAbort}
                   type="button"
                   aria-label="Stop generation"
                 >
-                  <Square size={18} fill="currentColor" />
+                  <Square size={16} fill="currentColor" />
                 </button>
               ) : (
                 <button
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 sm:h-11 sm:w-11"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white transition hover:from-violet-500 hover:to-indigo-500 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:text-slate-400 sm:h-10 sm:w-10"
                   disabled={!input.trim()}
                   type="submit"
                   aria-label="Send message"
                 >
-                  <SendHorizonal size={18} />
+                  <SendHorizonal size={16} />
                 </button>
               )}
             </TooltipTrigger>
             <TooltipContent side="top">
-              {isStreaming ? "Stop generation" : !input.trim() ? "Type a message" : "Send message"}
+              {isStreaming ? "Stop generation" : !input.trim() ? "Type a message" : "Send message (Enter)"}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        </div>
-        <div className="mt-2 flex items-center justify-between gap-3 px-2 pb-1 sm:px-3">
-          <p className="text-[11px] text-slate-400 sm:text-xs">
-            Press <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">Enter</kbd> to send,{" "}
-            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">Shift+Enter</kbd> for new line
-          </p>
-          <p className="shrink-0 text-[11px] font-medium text-slate-400">
-            {input.trim().length}/2000
-          </p>
-        </div>
       </div>
+      <p className="mt-1.5 text-center text-[11px] text-slate-400">
+        <kbd className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Enter</kbd> to send
+        <span className="mx-1.5 text-slate-300">|</span>
+        <kbd className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift+Enter</kbd> for new line
+      </p>
     </form>
   );
 };

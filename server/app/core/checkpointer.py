@@ -1,7 +1,8 @@
 import asyncio
 
 from langgraph.checkpoint.postgres import PostgresSaver
-from psycopg import Connection
+
+from app.core.database import create_psycopg_connection
 
 
 class AsyncCompatPostgresSaver(PostgresSaver):
@@ -28,8 +29,12 @@ class AsyncCompatPostgresSaver(PostgresSaver):
     async def adelete_thread(self, thread_id: str):
         return await asyncio.to_thread(self.delete_thread, thread_id)
 
+    def close(self) -> None:
+        conn = getattr(self, "conn", None)
+        if conn is not None:
+            conn.close()
 
-def create_checkpointer(database_url: str) -> AsyncCompatPostgresSaver:
-    psycopg_url = database_url.replace("postgresql+psycopg://", "postgresql://", 1)
-    connection = Connection.connect(psycopg_url, autocommit=True)
+
+def create_checkpointer() -> AsyncCompatPostgresSaver:
+    connection = create_psycopg_connection(autocommit=True)
     return AsyncCompatPostgresSaver(connection)

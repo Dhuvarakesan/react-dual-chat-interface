@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { History, Menu, Radio, Sparkles } from "lucide-react";
+import { Menu, MessageSquareDashed, Wifi, WifiOff } from "lucide-react";
 
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ChatMessageList } from "@/components/chat/ChatMessageList";
@@ -57,86 +57,71 @@ export const ChatWorkspace = ({ onToggleSidebar }: ChatWorkspaceProps) => {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-gradient-to-b from-slate-50 via-white to-slate-100">
-      {/* Header - sticky */}
-      <header className="sticky top-0 z-10 shrink-0 border-b border-slate-200/80 bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="mx-auto flex max-w-5xl items-center gap-3">
+    <div className="flex min-h-0 flex-1 flex-col bg-slate-50">
+      {/* Header - minimal top bar */}
+      <header className="sticky top-0 z-10 shrink-0 border-b border-slate-200/60 bg-white px-4 py-2.5 sm:px-6">
+        <div className="flex items-center gap-3">
           {/* Mobile menu button */}
           <button
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:text-slate-900 lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden"
             onClick={onToggleSidebar}
             type="button"
             aria-label="Open sidebar"
           >
-            <Menu size={18} />
+            <Menu size={20} />
           </button>
 
-          {/* Logo */}
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-            <Sparkles size={18} />
-          </div>
-
-          {/* Title */}
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">Chat Workspace</h1>
-            <p className="hidden text-xs text-slate-500 sm:block">
-              Responsive layout with persistent history and live streaming status
-            </p>
-          </div>
-
-          {/* Info badges */}
-          <TooltipProvider delayDuration={150}>
-            <div className="hidden items-center gap-2 sm:flex">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
-                    <History size={15} />
-                    <span>History ready</span>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>REST-loaded chat history</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div
-                    className={`inline-flex items-center gap-2 rounded-xl border bg-white px-3 py-2 text-xs font-medium shadow-sm transition ${
-                      isConnected
-                        ? "border-emerald-200 text-emerald-600"
-                        : "border-amber-200 text-amber-600"
-                    }`}
-                  >
-                    <Radio size={15} />
-                    <span>{isConnected ? "Live" : "Reconnecting"}</span>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {isConnected ? "WebSocket connected - streaming enabled" : "WebSocket reconnecting..."}
-                </TooltipContent>
-              </Tooltip>
+          {/* Logo and title */}
+          <div className="flex items-center gap-2.5">
+            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 text-white">
+              <MessageSquareDashed size={16} />
             </div>
+            <span className="text-sm font-semibold text-slate-800">AI Assistant</span>
+          </div>
+
+          {/* Spacer */}
+          <div className="flex-1" />
+
+          {/* Connection status indicator */}
+          <TooltipProvider delayDuration={100}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+                    isConnected
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {isConnected ? <Wifi size={14} /> : <WifiOff size={14} />}
+                  <span className="hidden sm:inline">{isConnected ? "Connected" : "Reconnecting"}</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {isConnected ? "Real-time streaming active" : "Attempting to reconnect..."}
+              </TooltipContent>
+            </Tooltip>
           </TooltipProvider>
         </div>
       </header>
 
       {/* Error banner */}
       {error && (
-        <div className="shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-3 sm:px-6">
-          <div className="mx-auto max-w-4xl">
-            <p className="text-sm text-rose-700">{error}</p>
-          </div>
+        <div className="shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2.5 sm:px-6">
+          <p className="text-sm text-rose-700">{error}</p>
         </div>
       )}
 
-      {/* Messages area - scrollable */}
+      {/* Messages area - full width scrollable */}
       <div className="min-h-0 flex-1 overflow-hidden">
-        <div className="mx-auto flex h-full max-w-5xl min-h-0 flex-col px-3 py-3 sm:px-6 sm:py-4">
+        <div className="flex h-full min-h-0 flex-col px-4 py-4 sm:px-6 lg:px-8">
           <ChatMessageList />
         </div>
       </div>
 
       {/* Composer - sticky bottom */}
-      <div className="sticky bottom-0 shrink-0 border-t border-slate-200/80 bg-white/92 px-3 py-3 backdrop-blur-md sm:px-6 sm:py-4">
-        <div className="mx-auto max-w-5xl">
+      <div className="shrink-0 border-t border-slate-200/60 bg-white px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-4xl">
           <ChatComposer onSend={sendMessage} onAbort={abortMessage} />
         </div>
       </div>

@@ -1,6 +1,5 @@
 from app.agents.factory import MultiAgentGraph
 from app.core.checkpointer import AsyncCompatPostgresSaver, create_checkpointer
-from app.core.config import get_settings
 from app.services.chat_service import ChatService
 from app.services.llm import create_chat_model
 
@@ -15,8 +14,7 @@ def initialize_services() -> ChatService:
     if _chat_service is not None:
         return _chat_service
 
-    settings = get_settings()
-    _checkpointer = create_checkpointer(settings.resolved_database_url)
+    _checkpointer = create_checkpointer()
     _checkpointer.setup()
 
     graph = MultiAgentGraph(model=create_chat_model(), checkpointer=_checkpointer)
@@ -34,7 +32,9 @@ def close_services() -> None:
     global _chat_service, _checkpointer
 
     if _checkpointer is not None:
-        _checkpointer.close()
+        try:
+            _checkpointer.close()
+        finally:
+            _checkpointer = None
 
     _chat_service = None
-    _checkpointer = None

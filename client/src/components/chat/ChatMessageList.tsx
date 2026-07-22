@@ -77,20 +77,20 @@ export const ChatMessageList = () => {
   // Empty state
   if (messages.length === 0) {
     return (
-      <div className="flex h-full min-h-[320px] flex-col items-center justify-center text-center">
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center">
         {isLoadingMessages ? (
           <div className="flex flex-col items-center gap-3 text-slate-400">
-            <LoaderCircle size={32} className="animate-spin" />
-            <p className="text-sm">Loading conversation...</p>
+            <LoaderCircle size={28} className="animate-spin" />
+            <p className="text-sm">Loading messages...</p>
           </div>
         ) : (
-          <div className="flex max-w-md flex-col items-center gap-4 rounded-3xl border border-slate-200/70 bg-white/80 px-6 py-8 shadow-sm backdrop-blur-sm">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-violet-100 text-violet-500">
-              <MessageSquare size={32} />
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-100 text-violet-600">
+              <MessageSquare size={28} />
             </div>
             <div className="space-y-1">
-              <p className="text-base font-medium text-slate-600">Start a conversation</p>
-              <p className="text-sm text-slate-400">Use the composer below to send a prompt and keep the conversation flowing in smaller windows too.</p>
+              <p className="text-base font-semibold text-slate-700">How can I help you today?</p>
+              <p className="max-w-sm text-sm text-slate-500">Type a message below to start the conversation.</p>
             </div>
           </div>
         )}
@@ -101,38 +101,38 @@ export const ChatMessageList = () => {
   return (
     <div
       ref={containerRef}
-      className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain scroll-smooth pr-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400"
+      className="mx-auto flex h-full w-full max-w-4xl min-h-0 flex-col overflow-y-auto overscroll-contain scroll-smooth scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400"
     >
       {/* Load more button */}
       {activeConversationId && hasMoreMessages && (
-        <div className="shrink-0 py-3">
+        <div className="shrink-0 py-2">
           <TooltipProvider delayDuration={150}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-500 transition hover:border-slate-300 hover:text-slate-700 disabled:opacity-50"
+                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50"
                   type="button"
                   disabled={isLoadingMessages}
                   onClick={() => void loadMessages(activeConversationId)}
                 >
                   {isLoadingMessages ? (
-                    <LoaderCircle size={16} className="animate-spin" />
+                    <LoaderCircle size={15} className="animate-spin" />
                   ) : (
                     <>
-                      <ChevronUp size={16} />
-                      <span className="hidden sm:inline">Load older messages</span>
+                      <ChevronUp size={15} />
+                      <span>Load earlier messages</span>
                     </>
                   )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent>{isLoadingMessages ? "Loading..." : "Load older messages"}</TooltipContent>
+              <TooltipContent>{isLoadingMessages ? "Loading..." : "Load earlier messages"}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
       )}
 
       {/* Messages */}
-      <div className="flex-1 space-y-4 py-2 sm:space-y-5">
+      <div className="flex-1 space-y-5 py-2">
         {messages.map((message) => {
           const isAssistant = message.role === "assistant";
           const isEditing = editingId === message.id;
@@ -144,8 +144,8 @@ export const ChatMessageList = () => {
             >
               {/* Assistant avatar */}
               {isAssistant && (
-                <div className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white sm:h-9 sm:w-9">
-                  <Bot size={16} className="sm:h-[18px] sm:w-[18px]" />
+                <div className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white">
+                  <Bot size={16} />
                 </div>
               )}
 
@@ -154,10 +154,10 @@ export const ChatMessageList = () => {
                 <div
                   className={`relative rounded-2xl px-4 py-3 ${
                     isAssistant
-                      ? "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200"
-                      : "bg-violet-600 text-white shadow-sm"
+                      ? "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200/80"
+                      : "bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-sm"
                   }`}
-                  style={{ maxWidth: "min(100%, 720px)" }}
+                  style={{ maxWidth: "min(100%, 680px)" }}
                 >
                   {isEditing ? (
                     <div className="space-y-3">
@@ -337,8 +337,8 @@ export const ChatMessageList = () => {
 
               {/* User avatar */}
               {!isAssistant && (
-                <div className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-600 sm:h-9 sm:w-9">
-                  <User size={16} className="sm:h-[18px] sm:w-[18px]" />
+                <div className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-700 text-white">
+                  <User size={16} />
                 </div>
               )}
             </article>
@@ -348,19 +348,12 @@ export const ChatMessageList = () => {
         {/* Streaming indicator */}
         {isStreaming && (
           <div className="flex items-start gap-3">
-            <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white sm:h-9 sm:w-9">
-              <Bot size={16} className="sm:h-[18px] sm:w-[18px]" />
+            <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white">
+              <Bot size={16} />
             </div>
-            <div className="flex items-center gap-3 rounded-2xl bg-violet-50 px-4 py-3 text-sm text-violet-900 shadow-sm ring-1 ring-violet-100">
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200/80">
               <LoaderCircle size={16} className="animate-spin text-violet-600" />
-              <div className="min-w-0">
-                <p className="font-medium">Generating response</p>
-                {latestUserMessage && (
-                  <p className="mt-0.5 truncate text-xs text-violet-600">
-                    {latestUserMessage.content.slice(0, 60)}{latestUserMessage.content.length > 60 ? "..." : ""}
-                  </p>
-                )}
-              </div>
+              <span className="font-medium">Thinking...</span>
             </div>
           </div>
         )}
