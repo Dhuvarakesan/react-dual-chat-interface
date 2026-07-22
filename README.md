@@ -31,24 +31,80 @@ server/   FastAPI + LangGraph backend
 - Structured JSON logging
 
 ## Quick Start
-### 1. Start the server
+### 1. Create environment files
+At the repository root:
 ```bash
-cd server
+copy .env.example .env
+```
+
+Inside `server/`:
+```bash
+copy .env.example .env
+```
+
+Required service configuration:
+- Root `.env`: optional frontend override such as `VITE_API_BASE_URL`
+- `server/.env`: PostgreSQL connection settings and optional OpenAI or Azure OpenAI settings
+
+### 2. Start the backend server
+Open a terminal in `server/` and run:
+
+```bash
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Create `server/.env` with a PostgreSQL connection string before startup:
+Backend startup requirements:
+- PostgreSQL must be running
+- The target database must already exist
+- Configure either `DATABASE_URL` or the individual `DB_*` values in `server/.env`
+- If no OpenAI or Azure OpenAI values are set, the backend falls back to its mock model
+
+Example `server/.env` database configuration:
+
 ```env
-DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/multi_agent_chat
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=multi_agent_chat
+DB_HOST=localhost
+DB_PORT=5432
+DB_SCHEMA=public
 ```
 
-### 2. Start the client
+The backend will be available at `http://localhost:8000`.
+
+### 3. Start the frontend server
+Open a second terminal in `client/` and run:
+
 ```bash
-cd client
 npm install
+npm run dev
+```
+
+Frontend runtime notes:
+- Vite runs on `http://localhost:8080`
+- By default the frontend uses the local Vite proxy for `/api` and `/ws`
+- If you want the client to call a different backend directly, set `VITE_API_BASE_URL` in the root `.env`
+
+### 4. Verify both services
+- Frontend: `http://localhost:8080`
+- Backend health endpoint: `http://localhost:8000/health`
+- Backend API base: `http://localhost:8000/api`
+- WebSocket endpoint: `ws://localhost:8000/ws/chat`
+
+### 5. Daily restart workflow
+After the initial setup, restart the services with:
+
+Backend terminal in `server/`:
+```bash
+.venv\Scripts\activate
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Frontend terminal in `client/`:
+```bash
 npm run dev
 ```
 
